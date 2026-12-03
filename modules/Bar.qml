@@ -70,21 +70,10 @@ PanelWindow {
                 }
             }
 
-            // Center: Active Window Title
-            Text {
-                Layout.fillWidth: true
-                horizontalAlignment: Text.AlignHCenter
-                elide: Text.ElideRight
-                text: Hyprland.focusedWindow?.title || "Desktop"
-                color: Theme.textPrimary
-                font.family: Theme.fontFamily
-                font.pixelSize: 12
-            }
-
             // Right: Status Pill + Clock (Triggers Control Center)
             Rectangle {
                 id: statusPill
-                implicitWidth: statusRow.implicitWidth + 18
+                implicitWidth: statusRow.implicitWidth - 100.5
                 implicitHeight: 24
                 radius: 8
                 color: ccOpen ? Theme.cardHover : (pillMouse.containsMouse ? Theme.cardHover : "transparent")
@@ -101,6 +90,19 @@ PanelWindow {
                         font.pixelSize: 13
                     }
 
+                    // Brightness Indicator
+                    Text {
+                        text: {
+                            if (SystemState.brightness > 66) return "󰃠"      // High brightness
+                            else if (SystemState.brightness > 33) return "󰃟" // Medium brightness
+                            else return "󰃞"                                  // Low brightness
+                        }
+                        color: Theme.textPrimary
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 13
+                        Layout.alignment: Qt.AlignVCenter
+                    }
+
                     Text {
                         text: SystemState.muted ? "󰖁" : "󰕾"
                         color: Theme.textPrimary
@@ -115,21 +117,6 @@ PanelWindow {
                         font.pixelSize: 11
                     }
 
-                    Text {
-                        id: clockText
-                        color: Theme.textPrimary
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 12
-                        font.bold: true
-                        text: Qt.formatDateTime(new Date(), "ddd hh:mm AP")
-
-                        Timer {
-                            interval: 10000
-                            running: true
-                            repeat: true
-                            onTriggered: clockText.text = Qt.formatDateTime(new Date(), "ddd hh:mm AP")
-                        }
-                    }
                 }
 
                 MouseArea {
