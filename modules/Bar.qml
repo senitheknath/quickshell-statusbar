@@ -34,7 +34,7 @@ PanelWindow {
         RowLayout {
             anchors.fill: parent
             anchors.leftMargin: 12
-            anchors.rightMargin: 8
+            anchors.rightMargin: -1290
             spacing: 12
 
             // Left: Minimal Workspace Dots/Numbers
@@ -73,9 +73,9 @@ PanelWindow {
             // Right: Status Pill + Clock (Triggers Control Center)
             Rectangle {
                 id: statusPill
-                implicitWidth: statusRow.implicitWidth - 100.5
+                implicitWidth: statusRow.implicitWidth + 20.5
                 implicitHeight: 24
-                radius: 8
+                radius: 10
                 color: ccOpen ? Theme.cardHover : (pillMouse.containsMouse ? Theme.cardHover : "transparent")
 
                 Row {
@@ -114,7 +114,7 @@ PanelWindow {
                         text: (SystemState.batteryCharging ? "󰂄 " : "󰁹 ") + SystemState.batteryPercent + "%"
                         color: SystemState.batteryPercent <= 20 && !SystemState.batteryCharging ? Theme.danger : Theme.textPrimary
                         font.family: Theme.fontFamily
-                        font.pixelSize: 11
+                        font.pixelSize: 12
                     }
 
                 }
