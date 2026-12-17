@@ -2,8 +2,6 @@
 
 A clean, modular, macOS-inspired status bar and interactive Control Center for **Hyprland**, built with **Quickshell** (QML). Designed around translucent dark surfaces (`#1c1c1e`), native Wayland layer blur, and zero-clutter typography.
 
-![Preview](preview.png)
-
 ## Features
 
 - **Frosted Glass Aesthetics:** Native Hyprland Wayland layer blur with translucent dark cards and subtle 1px inner borders.
