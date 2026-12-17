@@ -81,4 +81,4 @@ Edit `~/.config/quickshell/Theme.qml` to adjust glass opacity, accent colors, bo
 
 ## License
 
-MIT
+ MIT
