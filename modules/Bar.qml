@@ -31,15 +31,18 @@ PanelWindow {
         border.width: 1
         border.color: Theme.glassBorder
 
-        RowLayout {
+        Item {
             anchors.fill: parent
-            anchors.leftMargin: 12
-            anchors.rightMargin: -1290
-            spacing: 12
 
             // Left: Minimal Workspace Dots/Numbers
             Row {
+                anchors {
+                    left: parent.left
+                    leftMargin: 12
+                    verticalCenter: parent.verticalCenter
+                }
                 spacing: 6
+
                 Repeater {
                     model: 5
                     delegate: Rectangle {
@@ -70,10 +73,36 @@ PanelWindow {
                 }
             }
 
-            // Right: Status Pill + Clock (Triggers Control Center)
+            // Center: Clock
+            Text {
+                id: clockText
+                anchors.centerIn: parent
+                color: Theme.textPrimary
+                font.family: Theme.fontFamily
+                font.pixelSize: 12
+                font.bold: true
+                text: Qt.formatDateTime(clockTimer.now, "ddd d MMM  hh:mm AP")
+
+                Timer {
+                    id: clockTimer
+                    property date now: new Date()
+                    interval: 1000
+                    running: true
+                    repeat: true
+                    triggeredOnStart: true
+                    onTriggered: now = new Date()
+                }
+            }
+
+            // Right: Status Pill (Triggers Control Center)
             Rectangle {
                 id: statusPill
-                implicitWidth: statusRow.implicitWidth + 20.5
+                anchors {
+                    right: parent.right
+                    rightMargin: 8
+                    verticalCenter: parent.verticalCenter
+                }
+                implicitWidth: statusRow.implicitWidth + 20
                 implicitHeight: 24
                 radius: 10
                 color: ccOpen ? Theme.cardHover : (pillMouse.containsMouse ? Theme.cardHover : "transparent")
@@ -100,7 +129,6 @@ PanelWindow {
                         color: Theme.textPrimary
                         font.family: Theme.fontFamily
                         font.pixelSize: 13
-                        Layout.alignment: Qt.AlignVCenter
                     }
 
                     Text {
@@ -116,7 +144,6 @@ PanelWindow {
                         font.family: Theme.fontFamily
                         font.pixelSize: 12
                     }
-
                 }
 
                 MouseArea {
