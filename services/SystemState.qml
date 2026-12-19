@@ -27,6 +27,7 @@ QtObject {
             briProc.running = true
             batProc.running = true
             wifiProc.running = true
+            if (!btProc.running) btProc.running = true
         }
     }
 
