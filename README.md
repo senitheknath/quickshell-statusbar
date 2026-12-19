@@ -9,65 +9,53 @@ A minimal, macOS-inspired frosted glass status bar and slide-down Control Center
 
 ## Features
 
-* **Frosted Glass Status Bar (`modules/Bar.qml`)**
-  * Interactive Hyprland workspace pills (`1–5`) with smooth width and accent animations
-  * Centered live clock (`ddd d MMM  hh:mm AP`)
-  * Compact right-hand status pill showing Wi-Fi, screen brightness level, audio/mute state, and battery percentage/charging indicator
-* **Control Center (`modules/ControlCenter.qml`)**
-  * Quick toggles for **Wi-Fi** (displaying active SSID) and **Bluetooth**
-  * Interactive drag sliders for **Display Brightness** and **PipeWire Volume** (with quick mute toggle)
-  * Power action row (**Lock**, **Sleep**, **Reboot**, **Power**)
-  * Auto-dismisses on `Escape`, workspace switch, or window focus change
-* **Centralized Theme & System Service (`Theme.qml`, `services/SystemState.qml`)**
-  * Single-file color, radius, and typography tokens
-  * Non-overlapping 2-second system polling for audio, brightness, multi-battery (`BAT0`/`BAT1`), Wi-Fi, and Bluetooth
+- **Frosted Glass Status Bar (`modules/Bar.qml`)**
+  - Interactive Hyprland workspace pills (`1–5`) with smooth width and accent animations
+  - Centered live clock (`ddd d MMM  hh:mm AP`)
+  - Compact right-hand status pill showing Wi-Fi, screen brightness level, audio/mute state, and battery percentage/charging indicator
+- **Control Center (`modules/ControlCenter.qml`)**
+  - Quick toggles for **Wi-Fi** (displaying active SSID) and **Bluetooth**
+  - Interactive drag sliders for **Display Brightness** and **PipeWire Volume** (with quick mute toggle)
+  - Power action row (**Lock**, **Sleep**, **Reboot**, **Power**)
+  - Auto-dismisses on `Escape`, workspace switch, or window focus change
+- **Centralized Theme & System Service (`Theme.qml`, `services/SystemState.qml`)**
+  - Single-file color, radius, and typography tokens
+  - Non-overlapping 2-second system polling for audio, brightness, multi-battery (`BAT0`/`BAT1`), Wi-Fi, and Bluetooth
 
 ## Install or update on Arch Linux
 
-Paste the whole block into a Bash terminal **inside Hyprland** as your regular user. It updates your system, installs the required packages, and sets up the NetworkManager, Bluetooth, and PipeWire services.
-
-The installer backs up any existing Quickshell configuration before replacing it. The project files are placed directly in `~/.config/quickshell/` (or under `$XDG_CONFIG_HOME` if set), and the bar starts immediately. Run the same block again to update it.
+Open a terminal **inside Hyprland** and run these commands one by one (or paste the block). Pacman will ask for confirmation before installing packages.
 
 ```bash
-(
-set -e
+# 1. Update Arch and install required packages
+sudo pacman -Syu --needed git quickshell ttf-jetbrains-mono-nerd brightnessctl pipewire pipewire-audio wireplumber networkmanager bluez bluez-utils hyprlock
 
-# Install dependencies
-sudo pacman -Syu --needed git quickshell ttf-jetbrains-mono-nerd \
-    brightnessctl pipewire pipewire-audio wireplumber networkmanager \
-    bluez bluez-utils hyprlock
+# 2. Turn on Wi-Fi and Bluetooth services
+sudo systemctl enable --now NetworkManager bluetooth
 
-# Start required services
-sudo systemctl enable --now NetworkManager.service bluetooth.service
-systemctl --user start pipewire.service wireplumber.service
+# 3. Start audio services for your user
+systemctl --user enable --now pipewire wireplumber
 
-# Open the configuration directory
-mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}"
-cd "${XDG_CONFIG_HOME:-$HOME/.config}"
+# 4. Back up an old Quickshell config (skip if you don't have one)
+mv ~/.config/quickshell ~/.config/quickshell.backup
 
-# Set up Hyprlock if needed
-mkdir -p hypr
-if [ ! -e hypr/hyprlock.conf ] && [ ! -L hypr/hyprlock.conf ] &&
-   [ ! -e "$HOME/.config/hypr/hyprlock.conf" ] &&
-   [ ! -e /etc/xdg/hypr/hyprlock.conf ]; then
-    cp /usr/share/hypr/hyprlock.conf hypr/
-fi
+# 5. Download the status bar
+git clone --depth 1 https://github.com/senitheknath/quickshell-statusbar.git ~/.config/quickshell
 
-# Clone the repository
-download=$(mktemp -d quickshell-install.XXXXXX)
-git clone --depth 1 https://github.com/senitheknath/quickshell-statusbar.git "$download"
-test -f "$download/shell.qml"
-
-# Stop and back up the old configuration
-if [ -e quickshell ] || [ -L quickshell ]; then
-    qs kill -p "$PWD/quickshell/shell.qml" || true
-    mv -T quickshell "quickshell-backup-$(date +%s)"
-fi
-
-# Install and start the bar
-mv -T "$download" quickshell
-qs -d -p "$PWD/quickshell/shell.qml"
-)
+# 6. Start the bar
+qs -d -p ~/.config/quickshell/shell.qml
 ```
 
-To launch the bar automatically on future logins, configure Hyprland to start `qs -d` once per session if you have no existing Quickshell launcher. Brightness control requires a backlight device supported by `brightnessctl`.
+### Auto-start with Hyprland
+
+Add this line to `~/.config/hypr/hyprland.conf` so the bar opens automatically when you log in:
+
+```ini
+exec-once = qs -d -p ~/.config/quickshell/shell.qml
+```
+
+### Optional notes
+
+- **Lock screen (`hyprlock`):** If you don't have `~/.config/hypr/hyprlock.conf` yet, copy the sample config with `mkdir -p ~/.config/hypr && cp /usr/share/hypr/hyprlock.conf ~/.config/hypr/hyprlock.conf`.
+- **Updating later:** Stop Quickshell (`pkill qs` or `qs kill`), remove or back up `~/.config/quickshell`, and repeat steps 5–6.
+- **Brightness slider:** Requires a laptop/display backlight device supported by `brightnessctl`.
