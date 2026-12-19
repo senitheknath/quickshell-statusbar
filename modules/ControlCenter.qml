@@ -23,6 +23,15 @@ PanelWindow {
     implicitHeight: mainCol.implicitHeight + 28
     color: "transparent"
 
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: isOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+
+    Shortcut {
+        sequence: "Escape"
+        enabled: ccWindow.isOpen
+        onActivated: ccWindow.closeRequested()
+    }
+
     Rectangle {
         anchors.fill: parent
         radius: 18
@@ -65,8 +74,10 @@ PanelWindow {
                             font.family: Theme.fontFamily
                             font.pixelSize: 18
                         }
-                        Column {
+                        ColumnLayout {
                             Layout.fillWidth: true
+                            spacing: 1
+
                             Text {
                                 text: "Wi-Fi"
                                 color: "#FFFFFF"
@@ -80,7 +91,7 @@ PanelWindow {
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 10
                                 elide: Text.ElideRight
-                                width: 85
+                                Layout.fillWidth: true
                             }
                         }
                     }
@@ -110,8 +121,10 @@ PanelWindow {
                             font.family: Theme.fontFamily
                             font.pixelSize: 18
                         }
-                        Column {
+                        ColumnLayout {
                             Layout.fillWidth: true
+                            spacing: 1
+
                             Text {
                                 text: "Bluetooth"
                                 color: "#FFFFFF"
@@ -181,9 +194,14 @@ PanelWindow {
 
                         MouseArea {
                             anchors.fill: parent
-                            onPressed: mouse => SystemState.setBrightness(Math.round((mouse.x / width) * 100))
+                            function applyBrightness(x) {
+                                if (width <= 0) return
+                                const pct = Math.max(0, Math.min(1, x / width))
+                                SystemState.setBrightness(Math.round(pct * 100))
+                            }
+                            onPressed: mouse => applyBrightness(mouse.x)
                             onPositionChanged: mouse => {
-                                if (pressed) SystemState.setBrightness(Math.round((mouse.x / width) * 100))
+                                if (pressed) applyBrightness(mouse.x)
                             }
                         }
                     }
@@ -206,13 +224,24 @@ PanelWindow {
 
                     RowLayout {
                         Layout.fillWidth: true
-                        Text {
-                            text: (SystemState.muted ? "󰖁" : "󰕾") + "  Sound"
-                            color: Theme.textPrimary
-                            font.family: Theme.fontFamily
-                            font.pixelSize: 11
+                        Rectangle {
+                            implicitWidth: muteLabel.implicitWidth + 8
+                            implicitHeight: muteLabel.implicitHeight + 4
+                            radius: 6
+                            color: muteArea.containsMouse ? Theme.cardHover : "transparent"
+
+                            Text {
+                                id: muteLabel
+                                anchors.centerIn: parent
+                                text: (SystemState.muted ? "󰖁" : "󰕾") + "  Sound"
+                                color: Theme.textPrimary
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 11
+                            }
                             MouseArea {
+                                id: muteArea
                                 anchors.fill: parent
+                                hoverEnabled: true
                                 onClicked: SystemState.toggleMute()
                             }
                         }
@@ -241,9 +270,14 @@ PanelWindow {
 
                         MouseArea {
                             anchors.fill: parent
-                            onPressed: mouse => SystemState.setVolume(Math.round((mouse.x / width) * 100))
+                            function applyVolume(x) {
+                                if (width <= 0) return
+                                const pct = Math.max(0, Math.min(1, x / width))
+                                SystemState.setVolume(Math.round(pct * 100))
+                            }
+                            onPressed: mouse => applyVolume(mouse.x)
                             onPositionChanged: mouse => {
-                                if (pressed) SystemState.setVolume(Math.round((mouse.x / width) * 100))
+                                if (pressed) applyVolume(mouse.x)
                             }
                         }
                     }
