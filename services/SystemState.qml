@@ -55,13 +55,20 @@ QtObject {
 
     // Battery (ExpertBook BAT0/BAT1 auto-detect)
     property Process batProc: Process {
-        command: ["sh", "-c", "cat /sys/class/power_supply/BAT*/capacity /sys/class/power_supply/BAT*/status 2>/dev/null | tr '\\n' ' '"]
+        command: ["sh", "-c", "for b in /sys/class/power_supply/BAT*; do [ -e \"$b/capacity\" ] && echo \"$(cat \"$b/capacity\") $(cat \"$b/status\")\"; done"]
         stdout: SplitParser {
             onRead: data => {
-                const parts = data.trim().split(/\s+/)
-                if (parts.length >= 2) {
-                    root.batteryPercent = parseInt(parts[0]) || 100
-                    root.batteryCharging = (parts[1] === "Charging" || parts[1] === "Full")
+                const lines = data.trim().split("\n").filter(Boolean)
+                if (lines.length > 0) {
+                let sum = 0, count = 0, charging = false
+                for (const line of lines) {
+                const [cap, status] = line.trim().split(/\s+/)
+                const n = parseInt(cap)
+                if (!isNaN(n)) { sum += n; count++ }
+                if (status === "Charging" || status === "Full") charging = true
+                }
+                if (count > 0) root.batteryPercent = Math.round(sum / count)
+                root.batteryCharging = charging
                 }
             }
         }
