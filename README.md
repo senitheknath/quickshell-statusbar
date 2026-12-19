@@ -4,9 +4,7 @@ A minimal, macOS-inspired frosted glass status bar and slide-down Control Center
 
 ![Status Bar Preview](assets/bar-preview.png)
 <p align="center">
-  <img src="assets/control.png" alt="Control Center Active Preview" width="320" />
-  &nbsp;&nbsp;
-  <img src="assets/control2.png" alt="Control Center Offline Preview" width="320" />
+  <img src="assets/2control.png" alt="Control Center Active Preview" width="600" />
 </p>
 
 ## Features
