@@ -21,12 +21,11 @@ QtObject {
         interval: 2000
         running: true
         repeat: true
-        triggeredOnStart: true
         onTriggered: {
-            volProc.running = true
-            briProc.running = true
-            batProc.running = true
-            wifiProc.running = true
+            if (!volProc.running) volProc.running = true
+            if (!briProc.running) briProc.running = true
+            if (!batProc.running) batProc.running = true
+            if (!wifiProc.running) wifiProc.running = true
             if (!btProc.running) btProc.running = true
         }
     }
