@@ -16,19 +16,29 @@ QtObject {
     property bool bluetoothEnabled: false
     property bool caffeineActive: false
 
+    function pollAll() {
+        if (!volProc.running) volProc.running = true
+        if (!briProc.running) briProc.running = true
+        if (!batProc.running) batProc.running = true
+        if (!wifiProc.running) wifiProc.running = true
+        if (!btProc.running) btProc.running = true
+    }
+
     // Poll system status every 2 seconds
     property Timer pollTimer: Timer {
         interval: 2000
         running: true
         repeat: true
-        onTriggered: {
-            if (!volProc.running) volProc.running = true
-            if (!briProc.running) briProc.running = true
-            if (!batProc.running) batProc.running = true
-            if (!wifiProc.running) wifiProc.running = true
-            if (!btProc.running) btProc.running = true
-        }
+        onTriggered: root.pollAll()
     }
+
+    property Connections initConnection: Connections {
+        target: root
+        function onVolumeChanged() {}
+    }
+
+    // Trigger initial poll once the singleton object is constructed
+    property var _init: Qt.callLater(() => root.pollAll())
 
     // Volume (PipeWire wpctl)
     property Process volProc: Process {
@@ -53,35 +63,60 @@ QtObject {
         }
     }
 
-    // Battery (ExpertBook BAT0/BAT1 auto-detect)
+    // Battery (dual-battery BAT0/BAT1 safe parsing)
     property Process batProc: Process {
         command: ["sh", "-c", "for b in /sys/class/power_supply/BAT*; do [ -e \"$b/capacity\" ] && echo \"$(cat \"$b/capacity\") $(cat \"$b/status\")\"; done"]
         stdout: SplitParser {
             onRead: data => {
                 const lines = data.trim().split("\n").filter(Boolean)
-                if (lines.length > 0) {
-                let sum = 0, count = 0, charging = false
+                if (lines.length === 0) return
+                let sum = 0
+                let count = 0
+                let charging = false
                 for (const line of lines) {
-                const [cap, status] = line.trim().split(/\s+/)
-                const n = parseInt(cap)
-                if (!isNaN(n)) { sum += n; count++ }
-                if (status === "Charging" || status === "Full") charging = true
+                    const parts = line.trim().split(/\s+/)
+                    const cap = parseInt(parts[0])
+                    const status = parts[1] || ""
+                    if (!isNaN(cap)) {
+                        sum += cap
+                        count++
+                    }
+                    if (status === "Charging" || status === "Full") {
+                        charging = true
+                    }
                 }
                 if (count > 0) root.batteryPercent = Math.round(sum / count)
                 root.batteryCharging = charging
+            }
+        }
+    }
+
+    // Wi-Fi (separate radio state from active SSID)
+    property Process wifiProc: Process {
+        command: ["sh", "-c", "echo \"RADIO:$(nmcli radio wifi)\"; nmcli -t -f ACTIVE,SSID dev wifi | grep '^yes' | head -n1 | cut -d: -f2"]
+        stdout: SplitParser {
+            onRead: data => {
+                const text = data.trim()
+                if (text.startsWith("RADIO:")) {
+                    root.wifiEnabled = text.slice(6) === "enabled"
+                    if (!root.wifiEnabled) root.wifiSsid = "Offline"
+                } else if (text.length > 0) {
+                    root.wifiSsid = text
+                } else if (root.wifiEnabled) {
+                    root.wifiSsid = "Disconnected"
                 }
             }
         }
     }
 
-    // Wi-Fi (NetworkManager)
-    property Process wifiProc: Process {
-        command: ["sh", "-c", "nmcli -t -f ACTIVE,SSID dev wifi | grep '^yes' | cut -d: -f2"]
+    // Bluetooth (bluetoothctl power state)
+    property Process btProc: Process {
+        command: ["sh", "-c", "bluetoothctl show 2>/dev/null | awk '/Powered:/ {print $2}'"]
         stdout: SplitParser {
             onRead: data => {
-                const ssid = data.trim()
-                root.wifiEnabled = ssid.length > 0
-                root.wifiSsid = ssid.length > 0 ? ssid : "Disconnected"
+                const state = data.trim()
+                if (state === "yes") root.bluetoothEnabled = true
+                else if (state === "no") root.bluetoothEnabled = false
             }
         }
     }
